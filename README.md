@@ -1,18 +1,22 @@
 # Transcriptomic Determinants of FOLFIRI / 5-FU Response in Colorectal Cancer PDX Models
 
-R analysis code for my MSc dissertation (Bioinformatics and Computational Genomics, Queen's University Belfast, 2026). The project uses bulk RNA-seq data from colorectal cancer (CRC) liver-metastasis **patient-derived xenograft (PDX)** models to characterise transcriptional differences between responders and non-responders to FOLFIRI / 5-FU.
+**MSc Dissertation Repository** | (Bioinformatics and Computational Genomics) Queen's University Belfast (2026)  
+  
+**Full Analytical Findings:** See [`REPORT.md`](./REPORT.md) for detailed statistical tables, pathway consensus results, and biological conclusions.
 
-- **Responders** are **Partial Response (PR)** models.
-- **Non-responders** are **Progressive Disease (PD)** models.
+## Project Overview
+FOLFIRI (5-fluorouracil, leucovorin, irinotecan) is a backbone therapy for metastatic colorectal cancer (mCRC), yet nearly half of patients fail first-line treatment. This project analyses bulk RNA-seq profiles from the XENTURION PDX biobank (`NCT03347318`) across two complementary study arms to determine whether drug resistance is pre-existing or acquired under treatment pressure:
 
-The analysis has two arms:
+1. **Cross-Sectional Baseline Arm (`Baseline_PR_vs_PD.R`):** Compares untreated tumours classified by Percentage Tumour Volume Change (PTVC) into **Partial Response (PR; >50% shrinkage)** vs. **Progressive Disease (PD; >35% growth)** across 3-week (`n = 54`), 6-week (`n = 48`), and 3–6 week average (`n = 54`) windows (excluding intermediate Stable Disease models).
+2. **Longitudinal Arm (`Long_*.R`):** Tracks `188` quality-filtered FFPE 3' Quant-Seq samples across **Placebo**, **24 hours**, and **6 weeks** of treatment to isolate drug-induced transcriptional remodelling and response-specific trajectories (`Treatment × Response` interaction).
 
-| Arm | Question | Design |
-|---|---|---|
-| **Baseline (cross-sectional)** | Do untreated tumours that will respond differ from those that won't? | Unpaired PR vs PD on baseline samples; response averaged over weeks 3–6 |
-| **Longitudinal** | How does treatment change the transcriptome over time, and does that change differ between PR and PD? | The same PDX models sampled at Placebo, 24 h and 6 weeks of treatment |
+## Headline Findings
+* **Batch Correction Validation:** `ComBat-seq` eliminated technical variance across 5 imbalanced sequencing batches (reducing PERMANOVA $R^2$ from `10.7–11.8%`, $p \leq 0.005$, to non-significant `7.0–7.7%`, $p \geq 0.38$) while preserving biological response signal.
+* **Pre-Existing Secretory Identity Marks Resistance (PD):** Non-responding models exhibited a baseline secretory epithelial programme (`REG4`, `MUC2`, `TFF3`) driven by `KLF5` transcription factor activity that persisted throughout therapy (`51` DEGs at 3w; `204` at 6w; `247` at 3–6w average; $P_{\text{adj}} < 0.05$, $|\log_2\text{FC}| \geq 0.585$).
+* **Proliferative Collapse Defines Response (PR):** Responding models showed high baseline proliferation (`IGF2` overexpression) followed by treatment-induced collapse of `E2F`, `MYC`, `G2M` checkpoint, and DNA repair programmes by 6 weeks, whereas resistant tumours maintained proliferation.
+* **Temporal Reversal & Negative Controls:** Interferon and Hippo–`TEAD` signalling reversed direction between acute (24 h) and sustained (6w) exposure, while classical drug-metabolism genes (`TYMS`, `DPYD`, `TOP1`) and CMS/CRIS molecular subtypes ($p > 0.07$) did not stratify response.
 
----
+
 
 ## Repository contents
 
@@ -113,20 +117,16 @@ To run on another machine, edit the `setwd()` line and the path constants in **S
 The longitudinal scripts contain an `INSTALL_PACKAGES` switch for a first-time setup. Exact package versions are printed by `sessionInfo()` at the end of every script.
 
 ---
-
-## Data availability
-
-Raw counts and clinical metadata are **not included** in this repository. The PDX models and sequencing data come from the Candiolo mCRC biobank (Turin). Access is subject to the data owners' approval.
+## Methodological Limitations & Caveats
+* **Week-3 Survival Selection:** Twenty-one rapidly progressing PD models were sacrificed at week 3 due to tumour burden, enriching the 6-week window (`n = 48`) for treatment-tolerant models.
+* **Cohort & Batch Imbalance:** Batch 3 contained only 1–2 samples (`0` PR models), motivating negative-binomial count adjustment via `ComBat-seq`. The 24 h vs. 6-week interaction arm (`n = 2` PR) was underpowered and excluded from formal interaction fitting.
+* **Preclinical Model Constraints:** Immunodeficient NOD/SCID hosts lack adaptive immunity, and murine stromal replacement left 39% of models CMS-unclassified (making tumour-intrinsic CRIS subtyping more reliable). `HBA2` was flagged in the interaction model and excluded as a probable blood-contamination artefact.
 
 ---
 
-## Notes and limitations
-
-- **Small group sizes:** PR samples are few in some comparisons, notably 24h. Results there should be read as exploratory.
-- **Repeated samples:** at baseline, a few models contribute more than one sample, and these are treated as independent.
-- **Outlier checks:** sensitivity re-fits are included in `Long_overall_timepoint.R` for one low-depth outlier sample and for the lowest-depth libraries.
-- **HBA2:** this gene appears in the interaction model, and the script includes a check because it may reflect blood contamination.
-- **Subtypes:** CMS / CRIS subtype associations are descriptive only.
+## Data Availability & Citation
+Raw counts and clinical metadata belong to the Candiolo Cancer Institute mCRC biobank (`NCT03347318`) and are not publicly distributed.  
+**Citation:** Kaverimane Umesh, J. (2026). *Characterising Transcriptomic Determinants of FOLFIRI/5-FU Response in Colorectal Cancer using Patient-Derived Xenograft Models*. MSc Dissertation, Queen's University Belfast.
 
 ---
 
