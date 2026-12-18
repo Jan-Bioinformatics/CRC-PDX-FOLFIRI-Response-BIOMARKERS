@@ -83,3 +83,71 @@ To separate baseline inter-tumour variation from drug-induced transcriptional re
 
 1. **Arm I — Response-Independent Treatment Effect (`Long_overall_timepoint.R`):**  
    Fitted paired within-model negative-binomial GLMs (`~ Case_ID + Treatment` via `glmGamPoi`) comparing **24 h vs. Placebo**, **6 weeks vs. Placebo**, and **6 weeks vs. 24 h**. FOLFIRI triggered an acute stress and inflammatory signature at 24 hours that transitioned into sustained extracellular matrix (ECM) and metabolic remodelling by 6 weeks.
+
+2. **Arm II — Within-Arm Responder Stratification (`Long_Response_PR_vs_PD.R`):**  
+   Evaluated cross-sectional `PR vs. PD` differences independently within **Placebo**, **24-hour**, and **6-week** cohorts (`~ Response`), confirming that the secretory resistance signature persisted from untreated Placebo through 6 weeks of continuous drug exposure.
+3. **Arm III — Treatment $\times$ Response Interaction (`Long_Interaction_Placebo_vs_6wks.R`):**  
+   Tested whether longitudinal transcriptional trajectories from **Placebo to 6 weeks** (`n = 39`; `13` PR, `26` PD) diverged between responders and non-responders (`~ Response + Treatment + Response:Treatment`). Identified **9 significant interaction genes** (`8` increasing more in PR, `1` decreasing more in PR; $P_{\text{adj}} < 0.05$, after excluding `HBA2`). *(Note: `24 h vs. 6 weeks` had only `n = 2` PR models and was excluded from interaction fitting due to insufficient statistical power.)*
+
+![Treatment x Response Interaction Genes](figures/fig18_interaction_genes.png)
+*Figure 4: Trajectory of the 9 significant Treatment × Response interaction genes (8 increasing, 1 decreasing in PR vs. PD) from Placebo to 6 weeks (excluding HBA2).*
+
+---
+
+## 7. Multi-Method Functional Consensus & Regulon Inference
+Rather than relying on single-method enrichment, pathway shifts were validated using a **Dual-GSEA Consensus** combining pre-ranked GSEA (`clusterProfiler`, Wald statistic ranking, `10,000–100,000` permutations) with single-sample ssGSEA (`GSVA`, Wilcoxon rank-sum test on difference-in-differences $\Delta\Delta = (6\text{w} - \text{Placebo})_{\text{PR}} - (6\text{w} - \text{Placebo})_{\text{PD}}$, BH $P_{\text{adj}} < 0.05$). Zero consensus pathways showed conflicting directions across methods.
+
+### Table 4: Consensus Pathway & Transcription Factor Activity Summary
+
+| Biological Axis | Dual-GSEA Consensus (`GSEA` NES & `ssGSEA` $\Delta\Delta$) | Key Regulons (`DoRothEA` A–C / `decoupleR` ULM) | Trajectory & Clinical Meaning |
+| :--- | :--- | :--- | :--- |
+| **Secretory Differentiation** | Enriched in **PD** across baseline & longitudinal arms | **`KLF5`** (Activated in PD) | Pre-existing goblet/secretory cell state confers intrinsic resistance to FOLFIRI. |
+| **Cell Cycle & DNA Replication** | Strongly suppressed in **PR** (`E2F Targets`, `G2M Checkpoint`, `MYC Targets`, `DNA Repair`) | **`E2F` family, `MYC`** (Repressed at 6w in PR) | Baseline hyper-proliferation sensitizes tumours to replication fork collapse under 5-FU/SN-38. |
+| **Ribosome Biogenesis** | Suppressed in **PR** (`Ribosomal` / translation programmes) | — | Aligns with FUTP misincorporation into nascent rRNA and nucleolar stress. |
+| **Inflammatory & Hippo Signalling** | Divergent acute vs. chronic shifts (`Interferon`, `ECM` pathways) | **`TEAD` family** (Reverses direction over time) | Acute 24 h stress signalling inverts by 6 weeks, reflecting non-genetic adaptation. |
+| **Classical Drug Targets & Subtypes** | **Non-significant** (`TYMS`, `DPYD`, `TOP1`; `CMS` $p=0.078$, `CRIS` $p=0.135$) | — | Tumour cell-state plasticity outperforms single-gene pharmacology and bulk subtypes. |
+
+![Dual-GSEA Consensus Scatter Plot](figures/supp_fig30_dual_gsea_consensus.png)
+*Figure 5: Concordance between pre-ranked GSEA NES and single-sample ssGSEA difference-in-differences (ΔΔ) confirming suppression of E2F, G2M, MYC, and DNA repair programmes in responders.*
+
+---
+
+## 8. Author's Technical & Analytical Contribution
+While xenograft generation, sequencing, and upstream host–graft read separation (`Xenome`) were performed by the Candiolo Cancer Institute biobank, **I independently designed, implemented, and validated the entire downstream statistical and bioinformatic framework** from raw count matrices and clinical metadata through to biological interpretation:
+
+* **End-to-End Modular Pipeline Architecture:** Engineered four self-contained, reproducible R/Bioconductor scripts (`Baseline_PR_vs_PD.R`, `Long_overall_timepoint.R`, `Long_Response_PR_vs_PD.R`, and `Long_Interaction_Placebo_vs_6wks.R`) featuring centralized parameter configuration, automated sample alignment, and documented version control (`sessionInfo()`).
+* **Statistical Benchmarking & Bias Mitigation:** Diagnosed severe sequencing batch confounding (`Batch 3` containing `0` PR models) using `PERMANOVA` and `betadisper`, and systematically benchmarked `ComBat-seq` against linear covariates and `limma` to select an integer-preserving correction method suited for negative-binomial modeling.
+* **Multi-Method Triangulation Framework:** Built a custom **Dual-GSEA Consensus** workflow pairing pre-ranked GSEA (`clusterProfiler`) with single-sample ssGSEA difference-in-differences (`GSVA`) and transcription factor regulon inference (`DoRothEA`/`CollecTRI` via `decoupleR`) to eliminate single-method false positives.
+* **Rigorous Data Hygiene & Sensitivity Auditing:** Executed Cook’s distance outlier checks, low-depth library sensitivity re-fits in FFPE Quant-Seq cohorts, and biological artefact screening—identifying and excluding `HBA2` blood contamination before drawing clinical conclusions.
+
+---
+
+## 9. Clinical & Translational Takeaways
+1. **Multi-Gene Cell-State Signatures Outperform Single-Gene Pharmacology:** Conventional single-gene metabolic markers (`TYMS`, `DPYD`, `TOP1`) and bulk molecular subtypes (`CMS`, `CRIS`) failed to stratify FOLFIRI response. Screening patients prior to therapy for a **secretory epithelial cell-state signature (`KLF5` regulon; `REG4`, `MUC2`, `TFF3`)** offers a stronger predictive biomarker panel to identify intrinsically resistant tumours upfront.
+2. **Baseline Proliferative Drive Identifies Optimal Cytotoxic Responders:** Tumours with elevated baseline `IGF2` and active `E2F`/`MYC` cell-cycle programmes undergo rapid replication collapse under FOLFIRI, helping prioritize standard FOLFIRI for patients most likely to achieve deep tumour shrinkage (`>50%` PR) without unnecessary exposure to more toxic triplet regimens (`FOLFOXIRI`).
+3. **Biopsy Timing Dictates Biomarker Validity in Adaptive Resistance:** Because acute 24-hour stress pathways (Interferon and Hippo–`TEAD` signalling) invert by 6 weeks, clinical trials evaluating pharmacodynamic biomarkers should incorporate **paired longitudinal sampling** (baseline, acute, and sustained windows) to capture non-genetic tumour adaptation.
+4. **Rational Combination Targets for Refractory mCRC:** The persistence of `KLF5`-driven secretory differentiation and late Hippo–`TEAD` remodelling in progressing tumours provides a mechanistic rationale for testing **combination regimens pairing FOLFIRI with `TEAD` inhibitors or differentiation-modulating agents** to overcome chemoresistance.
+
+---
+
+## 10. Visual Evidence Index (`figures/`)
+All summary visualizations from the dissertation are stored in `./figures/` and embedded throughout this report:
+
+* `figures/fig5_study_design.png` — **Cohort Derivation & Study Architecture:** Split from `599` unique CRC patients into cross-sectional baseline (`n = 54`) and longitudinal FFPE Quant-Seq (`n = 188`) arms.
+* `figures/fig6_bioinformatic_workflow.png` — **End-to-End R/Bioconductor Pipeline:** Host–graft read separation (`Xenome`), `ComBat-seq` batch correction, `DESeq2`/`glmGamPoi` modeling, dual-GSEA consensus, and `DoRothEA` TF inference.
+* `figures/fig7_waterfall_sankey.png` — **Tumour Volume Waterfall & Longitudinal Trajectory:** `+35%` (PD) and `-50%` (PR) classification thresholds and week-3 sacrifice of `21` rapidly progressing PD models.
+* `figures/fig18_interaction_genes.png` — **Treatment $\times$ Response Interaction Genes:** The `8` upregulated and `1` downregulated response-specific trajectory genes (`Placebo` vs. `6 weeks`).
+* `figures/supp_fig30_dual_gsea_consensus.png` — **Dual-GSEA Consensus Scatter Plot (`Placebo → 6 Weeks`):** Concordance between interaction GSEA NES and ssGSEA $\Delta\Delta$ scores across Hallmark, KEGG, and GO gene sets.
+
+---
+
+## 11. Study Limitations & Future Directions
+1. **Week-3 Survival Selection Bias:** Twenty-one rapidly progressing PD animals were sacrificed at week 3 due to tumour burden, enriching the 6-week cohort (`n = 48`) for slower-growing, treatment-tolerant tumours.
+2. **Immunodeficient Host Environment:** Subcutaneous engraftment in NOD/SCID mice lacks adaptive immune surveillance (`T`/`B` cells), preventing assessment of chemotherapy-induced immunogenic cell death.
+3. **Sample Size Constraints in Acute Arms:** The 24-hour longitudinal arm contained fewer PR models (`n = 5` in `Placebo vs. 24 h`; `n = 2` in `24 h vs. 6 weeks`), requiring validation in larger clinical biopsy cohorts.
+4. **Translational Next Steps:** Validate the `KLF5` secretory signature and `IGF2`/cell-cycle collapse axis in independent human mCRC clinical trial cohorts (e.g., `FOCUS` or `TRIBE`) and evaluate combination strategies pairing FOLFIRI with `TEAD` or secretory-lineage inhibitors.
+
+---
+
+## 12. Citation
+> Kaverimane Umesh, J. (2026). *Characterising Transcriptomic Determinants of FOLFIRI/5-FU Response in Colorectal Cancer using Patient-Derived Xenograft Models*. MSc Dissertation, School of Medicine, Dentistry and Biomedical Sciences, Queen's University Belfast.
